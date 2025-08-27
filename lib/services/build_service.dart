@@ -16,13 +16,15 @@ class BuildService {
   Future<String?> _findFlutterPath() async {
     if (_cachedFlutterPath != null) return _cachedFlutterPath;
 
-    final commands = Platform.isWindows 
+    final commands = Platform.isWindows
         ? ['flutter', 'flutter.bat', 'flutter.exe']
         : ['flutter'];
 
     for (final command in commands) {
       try {
-        final result = await Process.run(command, ['--version']).timeout(Duration(seconds: 5));
+        final result = await Process.run(command, [
+          '--version',
+        ]).timeout(Duration(seconds: 5));
         if (result.exitCode == 0) {
           _cachedFlutterPath = command;
           return command;
@@ -39,13 +41,20 @@ class BuildService {
         r'C:\flutter\bin\flutter.bat',
         r'C:\src\flutter\bin\flutter.bat',
         r'C:\tools\flutter\bin\flutter.bat',
-        path.join(Platform.environment['USERPROFILE'] ?? '', 'flutter', 'bin', 'flutter.bat'),
+        path.join(
+          Platform.environment['USERPROFILE'] ?? '',
+          'flutter',
+          'bin',
+          'flutter.bat',
+        ),
       ];
 
       for (final flutterPath in commonPaths) {
         if (File(flutterPath).existsSync()) {
           try {
-            final result = await Process.run(flutterPath, ['--version']).timeout(Duration(seconds: 5));
+            final result = await Process.run(flutterPath, [
+              '--version',
+            ]).timeout(Duration(seconds: 5));
             if (result.exitCode == 0) {
               _cachedFlutterPath = flutterPath;
               return flutterPath;
@@ -63,7 +72,7 @@ class BuildService {
   /// Run Flutter command
   Future<ProcessResult> _runFlutterCommand(List<String> args) async {
     final flutterPath = await _findFlutterPath();
-    
+
     if (flutterPath == null) {
       throw ProcessException('flutter', args, 'Flutter not found');
     }
@@ -71,7 +80,7 @@ class BuildService {
     if (config.verbose) {
       _logger.printVerbose('Running: $flutterPath ${args.join(' ')}');
     }
-    
+
     return await Process.run(flutterPath, args);
   }
 
@@ -80,7 +89,9 @@ class BuildService {
     _logger.printStep('Checking requirements...');
 
     if (!File('pubspec.yaml').existsSync()) {
-      _logger.printError('pubspec.yaml not found. Run from Flutter project root.');
+      _logger.printError(
+        'pubspec.yaml not found. Run from Flutter project root.',
+      );
       return false;
     }
 
@@ -109,7 +120,9 @@ class BuildService {
   /// Show Flutter help
   void _showFlutterHelp() {
     if (Platform.isWindows) {
-      _logger.printError('Install Flutter: https://flutter.dev/docs/get-started/install/windows');
+      _logger.printError(
+        'Install Flutter: https://flutter.dev/docs/get-started/install/windows',
+      );
     }
   }
 
@@ -164,7 +177,14 @@ class BuildService {
     _logger.printStep('🔧 Building web...');
 
     try {
-      final result = await _runFlutterCommand(['build', 'web', '--release']);
+      // Default args + custom args
+      final args = ['build', 'web', ...config.buildArgs];
+
+      if (config.verbose) {
+        _logger.printVerbose('Build args: ${args.join(' ')}');
+      }
+
+      final result = await _runFlutterCommand(args);
 
       if (result.exitCode != 0) {
         _logger.printError('Flutter web build failed');
