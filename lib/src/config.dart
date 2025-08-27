@@ -24,6 +24,9 @@ class Config {
   /// Zip file name (customizable)
   final String zipName;
 
+  /// Custom build arguments for flutter build web command
+  final List<String> buildArgs;
+
   const Config({
     this.autoUpload = false,
     this.noZip = false,
@@ -33,6 +36,7 @@ class Config {
     this.buildDir = 'build',
     this.webDir = 'web',
     this.zipName = 'web.zip',
+    this.buildArgs = const ['--release'], // Default release build
   });
 
   /// Upload services configuration
